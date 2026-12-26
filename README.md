@@ -1,6 +1,18 @@
 # Ai-Trader
 
-**[Test order limits](https://animesh-shukla.dampchicory512.chatgpt.site/risk/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
+**[Paper trade BTC/USD](https://animesh-shukla.dampchicory512.chatgpt.site/risk/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
+
+## Run a paper fill at the current ask
+
+The [paper account](examples/market.mjs) reads the public Coinbase Exchange BTC/USD ticker. It starts with $10,000, buys at the ask and marks the position at the bid after a simulated 0.10% fee on each side. Quotes older than 30 seconds, crossed prices and spreads above 1% block fills. Each entry records price, size, fee and quote time. No exchange credentials, wallet or order endpoint are involved. The model assumes a full fill at the displayed price without latency or depth.
+
+Run with Node.js 20 or later from the repository root.
+
+```sh
+node examples/market.mjs 100
+```
+
+The argument is the simulated buy size in whole US dollars. The JSON uses cents and satoshis. Each command starts a new session.
 
 ## Run the interactive case study
 
