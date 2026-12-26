@@ -2,6 +2,20 @@
 
 **[Test order limits](https://animesh-shukla.dampchicory512.chatgpt.site/risk/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
 
+## Run the interactive case study
+
+Screen up to 50 independent paper entries at the same realized loss. The server replays the 28 cases exported from the Python risk engine and rejects unsupported sizes. Totals do not account for sequential fills or changes in portfolio equity. The simulation cannot send orders.
+
+From the repository root with Node.js 20 or later, run
+
+```sh
+node workbench/server.mjs
+```
+
+Open [localhost:8080](http://127.0.0.1:8080). The UI and API share the same origin.
+
+## Project notes
+
 Choose a simulated entry order and check the risk engine’s decision. The [28 saved examples](risk-examples.json) use a synthetic unit price of $1. With $100,000 of equity, compare $2,999 and $3,000 of realized loss to see the daily stop take precedence over order sizing. Run `python scripts/risk_examples.py` from the repository root after installing the package to regenerate the examples. No exchange connection is used.
 
 Paper-first quantitative risk, regime-detection, and crypto execution service written in Python. Orders proposed by strategies or LLM workflows pass through deterministic sizing clamps, circuit breakers, and a file-backed kill switch before reaching any venue adapter.
