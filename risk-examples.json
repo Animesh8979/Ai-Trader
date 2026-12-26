@@ -1,0 +1,254 @@
+[
+  {
+    "amount": 5,
+    "loss": 0,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "order notional 5 below minimum 10.0"
+    ]
+  },
+  {
+    "amount": 10,
+    "loss": 0,
+    "verdict": "approve",
+    "approved": 10.0,
+    "reasons": [
+      "within all risk limits"
+    ]
+  },
+  {
+    "amount": 2500,
+    "loss": 0,
+    "verdict": "approve",
+    "approved": 2500.0,
+    "reasons": [
+      "within all risk limits"
+    ]
+  },
+  {
+    "amount": 5000,
+    "loss": 0,
+    "verdict": "approve",
+    "approved": 5000.0,
+    "reasons": [
+      "within all risk limits"
+    ]
+  },
+  {
+    "amount": 5001,
+    "loss": 0,
+    "verdict": "clamp",
+    "approved": 5000.0,
+    "reasons": [
+      "clamped to per-order max notional 5000.0"
+    ]
+  },
+  {
+    "amount": 10000,
+    "loss": 0,
+    "verdict": "clamp",
+    "approved": 5000.0,
+    "reasons": [
+      "clamped to per-order max notional 5000.0"
+    ]
+  },
+  {
+    "amount": 15000,
+    "loss": 0,
+    "verdict": "clamp",
+    "approved": 5000.0,
+    "reasons": [
+      "clamped to per-order max notional 5000.0"
+    ]
+  },
+  {
+    "amount": 5,
+    "loss": 2999,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "order notional 5 below minimum 10.0"
+    ]
+  },
+  {
+    "amount": 10,
+    "loss": 2999,
+    "verdict": "approve",
+    "approved": 10.0,
+    "reasons": [
+      "within all risk limits"
+    ]
+  },
+  {
+    "amount": 2500,
+    "loss": 2999,
+    "verdict": "approve",
+    "approved": 2500.0,
+    "reasons": [
+      "within all risk limits"
+    ]
+  },
+  {
+    "amount": 5000,
+    "loss": 2999,
+    "verdict": "approve",
+    "approved": 5000.0,
+    "reasons": [
+      "within all risk limits"
+    ]
+  },
+  {
+    "amount": 5001,
+    "loss": 2999,
+    "verdict": "clamp",
+    "approved": 5000.0,
+    "reasons": [
+      "clamped to per-order max notional 5000.0"
+    ]
+  },
+  {
+    "amount": 10000,
+    "loss": 2999,
+    "verdict": "clamp",
+    "approved": 5000.0,
+    "reasons": [
+      "clamped to per-order max notional 5000.0"
+    ]
+  },
+  {
+    "amount": 15000,
+    "loss": 2999,
+    "verdict": "clamp",
+    "approved": 5000.0,
+    "reasons": [
+      "clamped to per-order max notional 5000.0"
+    ]
+  },
+  {
+    "amount": 5,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 10,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 2500,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 5000,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 5001,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 10000,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 15000,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 5,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 10,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 2500,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 5000,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 5001,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 10000,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 15000,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0.0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  }
+]

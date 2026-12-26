@@ -1,5 +1,9 @@
 # Ai-Trader
 
+**[Test order limits](https://animesh-shukla.dampchicory512.chatgpt.site/risk/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
+
+Choose a simulated entry order and check the risk engine’s decision. The [28 saved examples](risk-examples.json) use a synthetic unit price of $1. With $100,000 of equity, compare $2,999 and $3,000 of realized loss to see the daily stop take precedence over order sizing. Run `python scripts/risk_examples.py` from the repository root after installing the package to regenerate the examples. No exchange connection is used.
+
 Paper-first quantitative risk, regime-detection, and crypto execution service written in Python. Orders proposed by strategies or LLM workflows pass through deterministic sizing clamps, circuit breakers, and a file-backed kill switch before reaching any venue adapter.
 
 > **Default Safety Posture:** Runs in `paper` mode with simulated capital against public/testnet market data. A persistent `data/STOP` sentinel file halts all entry orders across process restarts.

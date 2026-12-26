@@ -1,0 +1,298 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ai-Trader · Animesh Shukla</title>
+<style>
+*{box-sizing:border-box}body{--tint:#ffda59;--ink:#242117;background:#f6f5ee;color:#171714;margin:0;font:16px/1.52 Arial,sans-serif}
+header{background:var(--tint);color:var(--ink)}.wrap{width:min(1150px,90%);margin:auto}
+nav,footer,.flex,.legend,.row{display:flex;justify-content:space-between;align-items:center;gap:14px}
+nav,footer{padding:20px 0;flex-wrap:wrap;font-weight:bold}nav{border-bottom:1px solid}a{color:inherit;text-underline-offset:4px}
+nav b{font-size:23px;letter-spacing:-1px}.top{padding:42px 0;display:grid;grid-template-columns:1.2fr 1fr;align-items:end;gap:5vw}
+small,label,.legend{display:block;font:700 12px/1.45 'Courier New',monospace;text-transform:uppercase;letter-spacing:.09em}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(46px,5.5vw,86px);letter-spacing:-.065em;line-height:.97;margin-top:12px}p{max-width:54ch}header p{font-size:clamp(17px,1.4vw,22px)}
+main{padding:40px 0;display:grid;grid-template-columns:1.6fr 1fr;gap:4vw;align-items:start}
+h2{font-size:clamp(26px,2.4vw,39px);letter-spacing:-.04em;line-height:1.12}figure,aside{display:grid;gap:18px;min-width:0}
+aside{color:white;padding:30px;background:var(--ink);position:relative;overflow:hidden}
+aside small,.big{color:var(--tint)}aside>div+div{border-top:1px solid #ffffff5c;padding-top:18px}
+.big{font-size:clamp(44px,5.1vw,79px);letter-spacing:-.06em;line-height:1.12;display:block;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;cursor:pointer;background:none}select{padding:13px;border:1px solid;width:100%;display:block;background:#fffef9;font-weight:600;margin-top:7px}
+button{border:0;text-align:left;padding:10px 9px;width:100%}button:hover{background:#0001}button[aria-pressed=true]{background:var(--tint);color:var(--ink)}
+.row{border-top:1px solid #24242433;padding:11px 8px;font-variant-numeric:tabular-nums}.row>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.row strong{width:62px;text-align:right}.row small{letter-spacing:0;font-size:11px}
+.track{display:block;width:38%;background:#15151517;height:13px}.track i{background:var(--ink);display:block;height:100%}.double{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+svg{display:block;width:100%;height:auto}footer{border-top:1px solid;font-size:14px}figcaption{font-size:14px;color:#514f47}
+@media(max-width:760px){.top,main{grid-template-columns:100%;gap:24px}.top,main{padding:28px 0}.row{font-size:14px;gap:7px}.track{width:26%}nav b{font-size:19px}nav,footer{font-size:14px}aside{padding:22px}.double{gap:9px}}
+</style>
+<header><div class="wrap"><nav><b>Ai-Trader</b><a href="https://animesh-shukla.dampchicory512.chatgpt.site/">Animesh Shukla</a></nav><div class="top"><div><small>Paper trading</small><h1>Before an order goes through</h1></div><p>Explore 28 simulated decisions from the Python risk engine. Change order size or realized loss to test the boundaries. No exchange is connected.</p></div></div></header>
+<main class="wrap"><figure id="controls"></figure><aside id="results" aria-live="polite"></aside></main>
+<footer class="wrap"><a href="https://github.com/Animesh8979/Ai-Trader">View code on GitHub</a><a href="https://github.com/Animesh8979/Ai-Trader/blob/main/risk-examples.json">Inspect data</a><a href="https://animesh-shukla.dampchicory512.chatgpt.site/#work">More work</a></footer>
+<script>
+const $=id=>document.getElementById(id)
+const view=$('controls'),card=$('results')
+const comma=n=>n.toLocaleString('en-US')
+const bar=n=>'<span class="track"><i style="width:'+n+'%"></i></span>'
+const select=(id,label,options)=>'<div><label for="'+id+'">'+label+'</label><select id="'+id+'">'+options.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select></div>'
+const stat=(label,value,text)=>'<div><small>'+label+'</small><b class="big">'+value+'</b><p>'+text+'</p></div>'
+const data=[
+  {
+    "amount": 5,
+    "loss": 0,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "order notional 5 below minimum 10.0"
+    ]
+  },
+  {
+    "amount": 10,
+    "loss": 0,
+    "verdict": "approve",
+    "approved": 10,
+    "reasons": [
+      "within all risk limits"
+    ]
+  },
+  {
+    "amount": 2500,
+    "loss": 0,
+    "verdict": "approve",
+    "approved": 2500,
+    "reasons": [
+      "within all risk limits"
+    ]
+  },
+  {
+    "amount": 5000,
+    "loss": 0,
+    "verdict": "approve",
+    "approved": 5000,
+    "reasons": [
+      "within all risk limits"
+    ]
+  },
+  {
+    "amount": 5001,
+    "loss": 0,
+    "verdict": "clamp",
+    "approved": 5000,
+    "reasons": [
+      "clamped to per-order max notional 5000.0"
+    ]
+  },
+  {
+    "amount": 10000,
+    "loss": 0,
+    "verdict": "clamp",
+    "approved": 5000,
+    "reasons": [
+      "clamped to per-order max notional 5000.0"
+    ]
+  },
+  {
+    "amount": 15000,
+    "loss": 0,
+    "verdict": "clamp",
+    "approved": 5000,
+    "reasons": [
+      "clamped to per-order max notional 5000.0"
+    ]
+  },
+  {
+    "amount": 5,
+    "loss": 2999,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "order notional 5 below minimum 10.0"
+    ]
+  },
+  {
+    "amount": 10,
+    "loss": 2999,
+    "verdict": "approve",
+    "approved": 10,
+    "reasons": [
+      "within all risk limits"
+    ]
+  },
+  {
+    "amount": 2500,
+    "loss": 2999,
+    "verdict": "approve",
+    "approved": 2500,
+    "reasons": [
+      "within all risk limits"
+    ]
+  },
+  {
+    "amount": 5000,
+    "loss": 2999,
+    "verdict": "approve",
+    "approved": 5000,
+    "reasons": [
+      "within all risk limits"
+    ]
+  },
+  {
+    "amount": 5001,
+    "loss": 2999,
+    "verdict": "clamp",
+    "approved": 5000,
+    "reasons": [
+      "clamped to per-order max notional 5000.0"
+    ]
+  },
+  {
+    "amount": 10000,
+    "loss": 2999,
+    "verdict": "clamp",
+    "approved": 5000,
+    "reasons": [
+      "clamped to per-order max notional 5000.0"
+    ]
+  },
+  {
+    "amount": 15000,
+    "loss": 2999,
+    "verdict": "clamp",
+    "approved": 5000,
+    "reasons": [
+      "clamped to per-order max notional 5000.0"
+    ]
+  },
+  {
+    "amount": 5,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 10,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 2500,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 5000,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 5001,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 10000,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 15000,
+    "loss": 3000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 3000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 5,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 10,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 2500,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 5000,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 5001,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 10000,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  },
+  {
+    "amount": 15000,
+    "loss": 4000,
+    "verdict": "reject",
+    "approved": 0,
+    "reasons": [
+      "daily loss limit hit: lost 4000 >= 3.0% of equity"
+    ]
+  }
+]
+
+ const orders=[...new Set(data.map(r=>r.amount))],losses=[...new Set(data.map(r=>r.loss))]
+ const dollars=n=>'$'+comma(n)
+ view.innerHTML='<div class="double">'+select('size','Order value',orders.map(dollars))+select('loss','Realized loss',losses.map(dollars))+'</div><h2>Entry rules</h2><div id="rules"></div><figcaption>Fixed equity of $100,000 and a synthetic unit price of $1. These examples run through the repository’s risk engine with explicit test limits. They represent entry orders only.</figcaption>'
+ function render(){
+ const d=data.find(r=>r.amount===orders[+$('size').value]&&r.loss===losses[+$('loss').value])
+ $('rules').innerHTML=[['Daily loss below $3,000',d.loss<3000],['Order of at least $10',d.amount>=10],['Order at most $5,000',d.amount<=5000]].map(([rule,ok])=>`<div class="row"><span>${rule}</span><b>${ok?'Within limit':'Outside limit'}</b></div>`).join('')
+ card.innerHTML=stat('Risk decision',({approve:'Approved',clamp:'Reduced',reject:'Rejected'})[d.verdict],d.loss>=3000?'The daily loss stop blocks new entries, including small ones.':d.amount<10?'This order is below the minimum size.':d.amount>5000?'The per-order cap reduces the requested size.':'The entry passes the simulated limits.')+stat('Permitted value',dollars(d.approved),dollars(d.amount)+' requested · '+dollars(d.amount-d.approved)+' withheld')
+ }
+ $('size').value=5;$('size').onchange=$('loss').onchange=render;render()
+
+</script></html>
