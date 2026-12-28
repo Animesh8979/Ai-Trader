@@ -12,6 +12,10 @@ Run with Node.js 20 or later from the repository root.
 node examples/market.mjs 100
 ```
 
+Run the deterministic checks with `node examples/market.test.mjs`. Run `node examples/history.mjs` to review the last 24 complete UTC hours from [Coinbase Exchange](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles). The chart rejects incomplete hourly series. A historical close can never be used as a live bid or ask.
+
+The preview simulates a buy and immediate exit without touching the book. Its cost is the difference between net liquidation values before and after that buy, including bid/ask spread and rounded fees. A session keeps the 500th entry available for an exit. The example does not submit trades or calculate investment recommendations.
+
 The argument is the simulated buy size in whole US dollars. The JSON uses cents and satoshis. Each command starts a new session.
 
 ## Run the interactive case study
