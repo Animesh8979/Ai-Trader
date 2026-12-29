@@ -2,6 +2,14 @@
 
 **[Paper trade BTC/USD](https://animesh-shukla.dampchicory512.chatgpt.site/risk/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
 
+## Inspect risk as it happened
+
+Open the [paper desk](https://animesh-shukla.dampchicory512.chatgpt.site/risk/) and move the hour slider. Return, current drawdown, maximum drawdown and recovery are recalculated through the selected close. A later recovery can never change the snapshot for an earlier hour.
+
+Run `node examples/history.mjs` for an hourly table in basis points. The [path calculation](examples/drawdown.mjs) uses the first opening price followed by 24 consecutive completed Coinbase hourly closes. This avoids assuming that an intrahour high came before a low. It can understate intrahour drawdowns. The numbers describe the price path, excluding fees and positions. No account or order access is used.
+
+Run the offline checks with `node --test examples/*.test.mjs`.
+
 ## Run a paper fill at the current ask
 
 The [paper account](examples/market.mjs) reads the public Coinbase Exchange BTC/USD ticker. It starts with $10,000, buys at the ask and marks the position at the bid after a simulated 0.10% fee on each side. Quotes older than 30 seconds, crossed prices and spreads above 1% block fills. Each entry records price, size, fee and quote time. No exchange credentials, wallet or order endpoint are involved. The model assumes a full fill at the displayed price without latency or depth.
