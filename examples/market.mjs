@@ -43,7 +43,7 @@ export function parseBook(raw,now=Date.now()){
 export async function depth(get){
  return parseBook(await get('https://api.exchange.coinbase.com/products/BTC-USD/book?level=2'))
 }
-export function sweep(levels,buy,amount,change=0){
+export function sweep(levels,buy,amount,change=0,reference=null,capBps=null){
  if(!Number.isSafeInteger(amount)||amount<=0||!Number.isInteger(change)||Math.abs(change)>25)throw Error('Invalid sweep.')
  const scale=100000000n, cap=BigInt(amount)*scale
  let notional=0n, quantity=0, best=0, last=0, complete=false
@@ -62,7 +62,13 @@ export function sweep(levels,buy,amount,change=0){
    throw Error('Insufficient displayed depth. No partial execution.')
  const gross=Number((notional+(buy?scale-1n:0n))/scale)
  const price=Number((notional+BigInt(Math.floor(quantity/2)))/BigInt(quantity))
+ if(reference!==null)best=reference
  const diff=(notional-BigInt(quantity)*BigInt(best))*BigInt(buy?1:-1)
+ // Compare the entire fill before rounding the displayed basis points.
+ if(buy&&capBps!==null){
+  if(!Number.isInteger(capBps)||capBps<0||capBps>500)throw Error('Choose an impact limit from 0 to 500 bps.')
+  if(diff*10000n>BigInt(capBps)*BigInt(quantity)*BigInt(best))throw Error('Average price exceeds the impact limit. Reduce the buy size or wait for a new book.')
+ }
  const impactBps=Number(diff*1000000n/(BigInt(quantity)*BigInt(best)))/100
  return {price,quantity,gross,legs,impactBps,best,last}
 }
@@ -77,13 +83,14 @@ export function remaining(book,quote,side){
 }
 export function exitCash(units,q,change=0,book=null){
  if(!units)return 0
+ if(book?.journal[0]?.execution==='displayed depth'&&!q.bids)throw Error('Depth required to value this position.')
  if(!q.bids)return proceeds(units,Math.floor(q.bid*(100+change)/100))
  const {gross}=sweep(book?remaining(book,q,'close'):q.bids,false,units,change)
  return gross-Math.ceil(gross/1000)
 }
 
-export function account() {
-  return {cash:1000000, units:0, basis:0, realized:0, journal:[]}
+export function account(maxImpactBps=null) {
+  return {...(maxImpactBps===null?{}:{maxImpactBps}),cash:1000000, units:0, basis:0, realized:0, journal:[]}
 }
 export function proceeds(units, bid) {
   if (![units,bid,units*bid].every(x=>Number.isSafeInteger(x)&&x>=0))throw Error('Invalid valuation.')
@@ -101,7 +108,12 @@ export function fill(book, quote, side, cents, now = Date.now()) {
   if (buy && realized <= -300000) throw Error('Session loss stop. Only exits are allowed.')
   if (!buy && !units) throw Error('No position to close.')
   if(Boolean(quote.asks)!==Boolean(quote.bids))throw Error('Incomplete book.')
-  const matched=quote.asks?sweep(remaining(book,quote,side),buy,buy?cents:units):null
+  const mode=quote.asks?'displayed depth':'single quote'
+  if(journal.length&&journal[0].execution!==mode)throw Error('Use the original quote source for this session.')
+  if(journal.length&&quote.time<journal[0].quoteTime)throw Error('Older snapshot. Request fresh prices.')
+  if(quote.asks&&(quote.asks[0]?.[0]!==quote.ask||quote.bids[0]?.[0]!==quote.bid))throw Error('Snapshot does not match the best prices.')
+  if(book.maxImpactBps!=null&&!quote.asks)throw Error('Depth required for impact checks.')
+  const matched=quote.asks?sweep(remaining(book,quote,side),buy,buy?cents:units,0,buy?quote.ask:quote.bid,book.maxImpactBps):null
   const price = matched?.price ?? (buy ? quote.ask : quote.bid)
   const quantity = matched?.quantity ?? (buy ? Math.floor(cents * 1e8 / price) : units)
   const gross = matched?.gross ?? (buy ? Math.ceil(quantity * price / 1e8) : Math.floor(quantity * price / 1e8))
@@ -109,8 +121,8 @@ export function fill(book, quote, side, cents, now = Date.now()) {
   const delta = (buy ? -gross : gross) - fee
   if (!quantity || !Number.isSafeInteger(quantity * price) || cash + delta < 0)
     throw Error('Insufficient paper cash or unsupported size.')
-  const event = {execution:matched?'displayed depth':'single quote',...matched,time:now, quoteTime:quote.time, side, quantity, price, fee, gross, cashAfter:cash+delta, realizedChange:buy?0:delta-basis}
-  return {cash:cash+delta, units:buy ? units+quantity : 0, basis:buy ? basis-delta : 0,
+  const event = {execution:mode,impactLimitBps:buy?book.maxImpactBps??null:null,...matched,time:now, quoteTime:quote.time, side, quantity, price, fee, gross, cashAfter:cash+delta, realizedChange:buy?0:delta-basis}
+  return {...book,cash:cash+delta, units:buy ? units+quantity : 0, basis:buy ? basis-delta : 0,
     realized:buy ? realized : realized+delta-basis, journal:[event,...journal]}
 }
 

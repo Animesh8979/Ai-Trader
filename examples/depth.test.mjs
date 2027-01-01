@@ -29,3 +29,15 @@ test('thin, stale, malformed or crossed books never fill',()=>{
  }
  assert.throws(()=>parseBook(raw,now+30001))
 })
+test('a paper position never changes source, rolls time backward or resets the impact baseline',()=>{
+ const long=fill(account(10),q,'buy',1000,now)
+ const {bid,ask,time}=q
+ assert.throws(()=>fill(long,{bid,ask,time},'close',0,now),/source/)
+ assert.throws(()=>fill(long,{...q,time:time-1},'buy',1010,now),/Older/)
+ assert.throws(()=>fill(long,q,'buy',1010,now),/impact limit/)
+ assert.equal(fill(long,q,'close',0,now).units,0)
+ assert.equal(fill(account(50),q,'buy',2010,now).journal[0].impactLimitBps,50)
+ assert.throws(()=>fill(account(49),q,'buy',2010,now),/impact limit/)
+ assert.throws(()=>sweep([[10000,9999999],[10001,50000]],true,1001,0,10000,0),/impact limit/)
+ assert.equal(long.journal.length,1)
+})

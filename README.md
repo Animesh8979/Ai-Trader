@@ -2,6 +2,12 @@
 
 **[Paper trade BTC/USD](https://animesh-shukla.dampchicory512.chatgpt.site/risk/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
 
+### How much can the second order cost?
+
+In the [paper desk](https://animesh-shukla.dampchicory512.chatgpt.site/risk/), choose displayed depth and an average price impact limit before the first buy. A fill consumes price levels in the current snapshot. The next buy measures its average against the original best ask, even when that level is depleted. The comparison uses the full simulated notional before display rounding. A limit restricts entries only.
+
+The desk pauses if the selected source is unavailable. Single-quote mode is an explicit simulation without a depth check. The first fill locks the mode and limit until reset. A fresh snapshot replaces the old book. No order is sent to an exchange. Run `node --test examples/depth.test.mjs`.
+
 ## Would the order fill at the displayed price?
 
 Try a paper order on the [BTC/USD desk](https://animesh-shukla.dampchicory512.chatgpt.site/risk/). It walks through up to 100 bid or ask levels from a [Coinbase Exchange Level 2 snapshot](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-book). A displayed size is already aggregated at its price. Using the order count as a multiplier would create liquidity that was never offered.
