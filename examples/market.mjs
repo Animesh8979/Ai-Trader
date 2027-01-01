@@ -45,6 +45,20 @@ export function fill(book, quote, side, cents, now = Date.now()) {
 }
 
 // Simulate both legs without mutating the live session, including cent rounding.
+// Compare a hypothetical buy with holding the current book at the same exit bid.
+// Values are net of the simulated closing fee. No mutation or forecast.
+export function shockTest(book,quote,cents,move,now=Date.now()){
+  if(!Number.isInteger(move)||move<1||move>25)throw Error('Use a move of 1 to 25 percent.')
+  const next=fill(book,quote,'buy',cents,now)
+  const equity=(b,bid)=>b.cash+proceeds(b.units,bid)
+  const start=equity(book,quote.bid)
+  return [-move,0,move].map(change=>{
+    const bid=Math.floor(quote.bid*(100+change)/100)
+    const hold=equity(book,bid), buy=equity(next,bid)
+    return {change,bid,hold,buy,holdChange:hold-start,buyChange:buy-start,increment:buy-hold}
+  })
+}
+
 export function previewBuy(book,quote,cents,now=Date.now()){
   const next=fill(book,quote,'buy',cents,now)
   const first=next.journal[0]
@@ -86,6 +100,7 @@ async function main() {
   const preview = previewBuy(account(),q,size*100)
   const book = fill(account(),q,'buy',size*100)
   console.log(JSON.stringify({paper:true, units:'USD cents and BTC satoshis',quote:q,preview,book,
+    fivePercentScenarios:shockTest(account(),q,size*100,5),
     liquidationPnl:book.cash+proceeds(book.units,q.bid)-1000000},null,2))
 }
 if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

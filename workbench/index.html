@@ -314,7 +314,12 @@ const data=[
  $('rules').innerHTML=[['Daily loss below $3,000',d.loss<3000],['Order of at least $10',d.amount>=10],['Order at most $5,000',d.amount<=5000]].map(([rule,ok])=>`<div class="row"><span>${rule}</span><b>${ok?'Within limit':'Outside limit'}</b></div>`).join('')
  card.innerHTML=stat('Risk decision',({approve:'Approved',clamp:'Reduced',reject:'Rejected'})[d.verdict],d.loss>=3000?'The daily loss stop blocks new entries, including small ones.':d.amount<10?'This order is below the minimum size.':d.amount>5000?'The per-order cap reduces the requested size.':'The entry passes the simulated limits.')+stat('Permitted value',dollars(d.approved),dollars(d.amount)+' requested · '+dollars(d.amount-d.approved)+' withheld')
  }
- $('size').value=5;$('size').onchange=$('loss').onchange=render;render()
+ const scenarioLoss=new URLSearchParams(location.search).get('loss')
+ if(scenarioLoss!==null&&losses.map(String).includes(scenarioLoss)){
+   $('loss').value=losses.indexOf(Number(scenarioLoss))
+   $('size').value=orders.indexOf(5001)
+ }else $('size').value=5
+ $('size').onchange=$('loss').onchange=render;render()
 
 let last=0
 async function api(q,out){

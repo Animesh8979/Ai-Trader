@@ -2,6 +2,14 @@
 
 **[Paper trade BTC/USD](https://animesh-shukla.dampchicory512.chatgpt.site/risk/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
 
+## What changes if I buy more?
+
+Set an order size and a percentage move in the [paper desk](https://animesh-shukla.dampchicory512.chatgpt.site/risk/). Compare keeping the current position against adding the proposed buy. Both paths close at the same hypothetical bid. Each figure includes the spread and the simulated fees that apply to that path.
+
+The middle row shows the cost of buying and immediately closing at the current bid. The outer rows apply the same percentage move in opposite directions. These are conditional outcomes with assumed fills, not forecasts. Running the comparison leaves the cash balance and trade journal alone.
+
+Run `node examples/market.mjs 100` for a five-percent scenario on the public quote. The [offline tests](examples/shock.test.mjs) independently close both paper positions at each exit price and check the resulting cash.
+
 ## Inspect risk as it happened
 
 Open the [paper desk](https://animesh-shukla.dampchicory512.chatgpt.site/risk/) and move the hour slider. Return, current drawdown, maximum drawdown and recovery are recalculated through the selected close. A later recovery can never change the snapshot for an earlier hour.
