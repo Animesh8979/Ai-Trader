@@ -110,6 +110,7 @@ export function fill(book, quote, side, cents, now = Date.now()) {
   if(Boolean(quote.asks)!==Boolean(quote.bids))throw Error('Incomplete book.')
   const mode=quote.asks?'displayed depth':'single quote'
   if(journal.length&&journal[0].execution!==mode)throw Error('Use the original quote source for this session.')
+  if(journal.length&&now<journal[0].time)throw Error('Check the device clock before recording a fill.')
   if(journal.length&&quote.time<journal[0].quoteTime)throw Error('Older snapshot. Request fresh prices.')
   if(quote.asks&&(quote.asks[0]?.[0]!==quote.ask||quote.bids[0]?.[0]!==quote.bid))throw Error('Snapshot does not match the best prices.')
   if(book.maxImpactBps!=null&&!quote.asks)throw Error('Depth required for impact checks.')

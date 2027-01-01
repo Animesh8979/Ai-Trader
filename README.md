@@ -2,6 +2,19 @@
 
 **[Paper trade BTC/USD](https://animesh-shukla.dampchicory512.chatgpt.site/risk/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
 
+### Resume a paper position across devices
+
+Save a paper session and restore it on another device. The server rebuilds equity from simulated fills in chronological order. Each buy reconstructs gross cash, fees and price impact before checking the cap. The next order waits for a fresh quote in the original mode. The replay checks arithmetic and limits. It cannot authenticate a historical quote or prove a real fill. No brokerage connections are involved.
+
+Open [Saved work](https://animesh-shukla.dampchicory512.chatgpt.site/risk/#saved) on the hosted demo. Sign in with ChatGPT before starting. The public demo stays available to guests. Each signed-in visitor has one optional copy for this project. A stale edit from another tab cannot overwrite a newer save. You can download or delete your copy.
+
+The hosted application uses a [project-specific validator](examples/checkpoint.mjs) and stores account-scoped data in D1. The local workbench runs without access to hosted identities or user records. To check a downloaded file offline, run the following commands from this repository. They check consistency, not authorship.
+
+```sh
+node --test examples/checkpoint.test.mjs
+node examples/check-save.mjs risk-save.json
+```
+
 ### How much can the second order cost?
 
 In the [paper desk](https://animesh-shukla.dampchicory512.chatgpt.site/risk/), choose displayed depth and an average price impact limit before the first buy. A fill consumes price levels in the current snapshot. The next buy measures its average against the original best ask, even when that level is depleted. The comparison uses the full simulated notional before display rounding. A limit restricts entries only.
