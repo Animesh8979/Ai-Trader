@@ -2,6 +2,14 @@
 
 **[Paper trade BTC/USD](https://animesh-shukla.dampchicory512.chatgpt.site/risk/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
 
+## Would the order fill at the displayed price?
+
+Try a paper order on the [BTC/USD desk](https://animesh-shukla.dampchicory512.chatgpt.site/risk/). It walks through up to 100 bid or ask levels from a [Coinbase Exchange Level 2 snapshot](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-book). A displayed size is already aggregated at its price. Using the order count as a multiplier would create liquidity that was never offered.
+
+The simulator tracks quantities in satoshis and prices in cents. It accumulates gross value before rounding and applies one simulated fee per side. It rejects partial execution if the available levels run out. Reusing the same snapshot deducts earlier simulated fills. Export the journal to check every price and amount. With no depth feed, a single-price estimate is labelled separately. This simulation cannot predict network latency, order priority, cancellations or price changes between snapshots.
+
+Run `node examples/market.mjs 100 --depth` for the public order book. Run `node --test examples/depth.test.mjs` offline. The deterministic example buys 0.10 BTC at $100 and 0.10 BTC at $101 for a weighted price of $100.50 before fees, 50 basis points above the best ask.
+
 ## What changes if I buy more?
 
 Set an order size and a percentage move in the [paper desk](https://animesh-shukla.dampchicory512.chatgpt.site/risk/). Compare keeping the current position against adding the proposed buy. Both paths close at the same hypothetical bid. Each figure includes the spread and the simulated fees that apply to that path.
@@ -20,7 +28,7 @@ Run the offline checks with `node --test examples/*.test.mjs`.
 
 ## Run a paper fill at the current ask
 
-The [paper account](examples/market.mjs) reads the public Coinbase Exchange BTC/USD ticker. It starts with $10,000, buys at the ask and marks the position at the bid after a simulated 0.10% fee on each side. Quotes older than 30 seconds, crossed prices and spreads above 1% block fills. Each entry records price, size, fee and quote time. No exchange credentials, wallet or order endpoint are involved. The model assumes a full fill at the displayed price without latency or depth.
+The [paper account](examples/market.mjs) reads the public Coinbase Exchange BTC/USD ticker. It starts with $10,000, buys at the ask and marks the position at the bid after a simulated 0.10% fee on each side. Quotes older than 30 seconds, crossed prices and spreads above 1% block fills. Each entry records price, size, fee and quote time. No exchange credentials, wallet or order endpoint are involved. The default command uses a single displayed quote. Add `--depth` to use the aggregate book.
 
 Run with Node.js 20 or later from the repository root.
 

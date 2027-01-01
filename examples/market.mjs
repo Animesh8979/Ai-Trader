@@ -14,6 +14,74 @@ export async function market(get) {
   return validQuote({time:Date.parse(row.time), bid:Math.round(Number(row.bid)*100),
     ask:Math.round(Number(row.ask)*100), source:'Coinbase Exchange'})
 }
+// Coinbase Level 2 sizes are aggregated BTC quantities per price level.
+// Use cents and satoshis. Only round once for the gross amount, then the fee.
+export function parseBook(raw,now=Date.now()){
+ const parse=(s,digits)=>{
+   if(typeof s!=='string'||!/^\d+(?:\.\d+)?$/.test(s))throw Error('Invalid level.')
+   const [a,b='']=s.split('.')
+   if(/[1-9]/.test(b.slice(digits)))throw Error('Unsupported precision.')
+   const value=Number(a+b.slice(0,digits).padEnd(digits,'0'))
+   if(!Number.isSafeInteger(value)||value<=0)throw Error('Invalid level.')
+   return value
+ }
+ const levels=(rows,direction)=>{
+   if(!Array.isArray(rows)||!rows.length)throw Error('Empty book.')
+   let prior=0
+   return rows.slice(0,100).map(row=>{
+     const price=parse(row[0],2),size=parse(row[1],8)
+     if(price>1e9||prior&&(price-prior)*direction<=0)throw Error('Book out of order.')
+     prior=price;return [price,size]
+   })
+ }
+ if(raw.auction_mode||typeof raw.time!=='string')throw Error('No continuous market.')
+ const bids=levels(raw.bids,-1),asks=levels(raw.asks,1)
+ if(bids[0][0]>=asks[0][0])throw Error('Locked or crossed book.')
+ return validQuote({time:Date.parse(raw.time),bid:bids[0][0],ask:asks[0][0],asks,bids,
+   source:'Coinbase Exchange · Level 2'},now)
+}
+export async function depth(get){
+ return parseBook(await get('https://api.exchange.coinbase.com/products/BTC-USD/book?level=2'))
+}
+export function sweep(levels,buy,amount,change=0){
+ if(!Number.isSafeInteger(amount)||amount<=0||!Number.isInteger(change)||Math.abs(change)>25)throw Error('Invalid sweep.')
+ const scale=100000000n, cap=BigInt(amount)*scale
+ let notional=0n, quantity=0, best=0, last=0, complete=false
+ const legs=[]
+ for(const [px,available] of levels){
+   const price=Math.floor(px*(100+change)/100)
+   if(!best)best=price
+   const wanted=buy?Number((cap-notional)/BigInt(price)):amount-quantity
+   if(!wanted){complete=true;break}
+   const units=Math.min(available,wanted)
+   quantity+=units;notional+=BigInt(units)*BigInt(price);last=price
+   legs.push({price,units})
+   if(!buy&&quantity===amount)break
+ }
+ if(!quantity||(buy ? !complete&&cap-notional>=BigInt(last) : quantity<amount))
+   throw Error('Insufficient displayed depth. No partial execution.')
+ const gross=Number((notional+(buy?scale-1n:0n))/scale)
+ const price=Number((notional+BigInt(Math.floor(quantity/2)))/BigInt(quantity))
+ const diff=(notional-BigInt(quantity)*BigInt(best))*BigInt(buy?1:-1)
+ const impactBps=Number(diff*1000000n/(BigInt(quantity)*BigInt(best)))/100
+ return {price,quantity,gross,legs,impactBps,best,last}
+}
+export function remaining(book,quote,side){
+  const levels=side==='buy'?quote.asks:quote.bids
+  const used=new Map()
+  for(const trade of book.journal){
+    if(trade.quoteTime!==quote.time||side!==trade.side)continue
+    for(const leg of trade.legs||[])used.set(leg.price,(used.get(leg.price)||0)+leg.units)
+  }
+  return levels.map(([p,v])=>[p,v-(used.get(p)||0)]).filter(level=>level[1]>0)
+}
+export function exitCash(units,q,change=0,book=null){
+ if(!units)return 0
+ if(!q.bids)return proceeds(units,Math.floor(q.bid*(100+change)/100))
+ const {gross}=sweep(book?remaining(book,q,'close'):q.bids,false,units,change)
+ return gross-Math.ceil(gross/1000)
+}
+
 export function account() {
   return {cash:1000000, units:0, basis:0, realized:0, journal:[]}
 }
@@ -32,14 +100,16 @@ export function fill(book, quote, side, cents, now = Date.now()) {
     throw Error('Enter $10 to $5,000 per buy.')
   if (buy && realized <= -300000) throw Error('Session loss stop. Only exits are allowed.')
   if (!buy && !units) throw Error('No position to close.')
-  const price = buy ? quote.ask : quote.bid
-  const quantity = buy ? Math.floor(cents * 1e8 / price) : units
-  const gross = buy ? Math.ceil(quantity * price / 1e8) : Math.floor(quantity * price / 1e8)
+  if(Boolean(quote.asks)!==Boolean(quote.bids))throw Error('Incomplete book.')
+  const matched=quote.asks?sweep(remaining(book,quote,side),buy,buy?cents:units):null
+  const price = matched?.price ?? (buy ? quote.ask : quote.bid)
+  const quantity = matched?.quantity ?? (buy ? Math.floor(cents * 1e8 / price) : units)
+  const gross = matched?.gross ?? (buy ? Math.ceil(quantity * price / 1e8) : Math.floor(quantity * price / 1e8))
   const fee = Math.ceil(gross / 1000)
   const delta = (buy ? -gross : gross) - fee
   if (!quantity || !Number.isSafeInteger(quantity * price) || cash + delta < 0)
     throw Error('Insufficient paper cash or unsupported size.')
-  const event = {time:now, quoteTime:quote.time, side, quantity, price, fee, gross, cashAfter:cash+delta, realizedChange:buy?0:delta-basis}
+  const event = {execution:matched?'displayed depth':'single quote',...matched,time:now, quoteTime:quote.time, side, quantity, price, fee, gross, cashAfter:cash+delta, realizedChange:buy?0:delta-basis}
   return {cash:cash+delta, units:buy ? units+quantity : 0, basis:buy ? basis-delta : 0,
     realized:buy ? realized : realized+delta-basis, journal:[event,...journal]}
 }
@@ -50,11 +120,11 @@ export function fill(book, quote, side, cents, now = Date.now()) {
 export function shockTest(book,quote,cents,move,now=Date.now()){
   if(!Number.isInteger(move)||move<1||move>25)throw Error('Use a move of 1 to 25 percent.')
   const next=fill(book,quote,'buy',cents,now)
-  const equity=(b,bid)=>b.cash+proceeds(b.units,bid)
-  const start=equity(book,quote.bid)
+  const equity=(b,delta)=>b.cash+exitCash(b.units,quote,delta,b)
+  const start=equity(book,0)
   return [-move,0,move].map(change=>{
     const bid=Math.floor(quote.bid*(100+change)/100)
-    const hold=equity(book,bid), buy=equity(next,bid)
+    const hold=equity(book,change), buy=equity(next,change)
     return {change,bid,hold,buy,holdChange:hold-start,buyChange:buy-start,increment:buy-hold}
   })
 }
@@ -62,9 +132,9 @@ export function shockTest(book,quote,cents,move,now=Date.now()){
 export function previewBuy(book,quote,cents,now=Date.now()){
   const next=fill(book,quote,'buy',cents,now)
   const first=next.journal[0]
-  const before=book.cash+proceeds(book.units,quote.bid)
-  const after=next.cash+proceeds(next.units,quote.bid)
-  return {units:first.quantity,fee:first.fee,debit:book.cash-next.cash,cash:next.cash,
+  const before=book.cash+exitCash(book.units,quote,0,book)
+  const after=next.cash+exitCash(next.units,quote,0,next)
+  return {levels:first.legs?.length,impactBps:first.impactBps,price:first.price,units:first.quantity,fee:first.fee,debit:book.cash-next.cash,cash:next.cash,
     spread:quote.ask-quote.bid,instantCost:before-after}
 }
 
@@ -94,14 +164,14 @@ async function read(url) {
   return response.json()
 }
 async function main() {
-  const q = await market(read)
+  const q = process.argv.includes('--depth')?await depth(read):await market(read)
   const size = Number(process.argv[2] ?? 100)
   if(!Number.isInteger(size)) throw Error('Supply whole USD.')
   const preview = previewBuy(account(),q,size*100)
   const book = fill(account(),q,'buy',size*100)
-  console.log(JSON.stringify({paper:true, units:'USD cents and BTC satoshis',quote:q,preview,book,
+  console.log(JSON.stringify({paper:true, units:'USD cents and BTC satoshis',quote:{time:q.time,bid:q.bid,ask:q.ask,source:q.source},preview,book,
     fivePercentScenarios:shockTest(account(),q,size*100,5),
-    liquidationPnl:book.cash+proceeds(book.units,q.bid)-1000000},null,2))
+    liquidationPnl:book.cash+exitCash(book.units,q)-1000000},null,2))
 }
 if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch(error=>{console.error(error.message);process.exitCode=1})
